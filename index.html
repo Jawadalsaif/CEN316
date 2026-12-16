@@ -114,6 +114,17 @@ a.card:hover,a.card:focus-visible{border-color:var(--active);transform:translate
 :root[lang="en"] .tags{justify-content:flex-start}
 .tags span{font-family:var(--f-mono);font-size:.8rem;border:1px solid var(--rule);border-radius:999px;padding:1px 10px;color:var(--muted)}
 .go{font-weight:700;color:var(--active)}
+/*BGART*/
+a.card{position:relative;overflow:hidden;isolation:isolate}
+a.card > *:not(.bgart){position:relative;z-index:1}
+.bgart{position:absolute;top:10px;left:14px;right:14px;height:170px;z-index:0;pointer-events:none;opacity:.5;transition:opacity .2s;-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent 100%);mask-image:linear-gradient(to bottom,#000 70%,transparent 100%)}
+a.card{padding-top:186px}
+.card .ch{position:absolute;top:14px;inset-inline-start:16px}
+a.card:hover .bgart,a.card:focus-visible .bgart{opacity:.75}
+.bgart svg{width:100%;height:100%}
+.card.c4{background:linear-gradient(160deg,var(--ctrl-soft) 0%,var(--panel) 55%)}
+.card.c5{background:linear-gradient(160deg,var(--tag-soft) 0%,var(--panel) 55%)}
+.pic{background:color-mix(in srgb,var(--bg) 80%,transparent)}
 </style>
 </head>
 <body>
@@ -125,24 +136,35 @@ a.card:hover,a.card:focus-visible{border-color:var(--active);transform:translate
   </header>
   <div class="cards">
     <a class="card c4" href="ch4.html">
+      <div class="bgart" aria-hidden="true"><svg viewBox="6 22 396 250" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke="var(--ctrl)" stroke-width="2.2" stroke-linejoin="round">
+  <rect x="14" y="140" width="26" height="50" rx="3"/>
+  <rect x="62" y="120" width="60" height="90" rx="4"/>
+  <rect x="150" y="110" width="70" height="110" rx="4"/>
+  <path d="M250 120 l40 18 v18 l-10 9 l10 9 v18 l-40 18 v-36 l8 -9 l-8 -9 z"/>
+  <rect x="318" y="130" width="60" height="80" rx="4"/>
+  <ellipse cx="235" cy="185" rx="7" ry="18"/><ellipse cx="392" cy="175" rx="6" ry="16"/>
+  <path d="M40 165 h22 M122 150 h28 M122 175 h28 M220 140 h30 M220 175 h8 M242 185 h8 M290 165 h28 M378 165 h8"/>
+  <path d="M27 140 v-90 h30 l18 14 v16 l-18 14 h-30" />
+  <path d="M75 72 h140 v-30 h-150"/>
+  <path d="M392 191 v70 h-260 v-60 h18" />
+  <path d="M185 220 v20 h40 v-37"/>
+  <ellipse cx="185" cy="40" rx="22" ry="12"/>
+  </g><g font-family="IBM Plex Mono,monospace" font-size="12" font-weight="700" fill="var(--ctrl)" text-anchor="middle">
+  <text x="27" y="170">PC</text><text x="92" y="168">IM</text><text x="185" y="168">Regs</text><text x="272" y="170">ALU</text><text x="348" y="174">DM</text><text x="185" y="44">Ctrl</text></g></svg></div>
       <span class="ch">Chapter 4</span>
-      <div class="pic" aria-hidden="true"><svg viewBox="0 0 320 120"><g fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ctrl)">
-        <rect x="14" y="40" width="40" height="40" rx="6"/><rect x="74" y="40" width="40" height="40" rx="6"/><rect x="134" y="40" width="40" height="40" rx="6"/><rect x="194" y="40" width="40" height="40" rx="6"/><rect x="254" y="40" width="40" height="40" rx="6"/>
-        <path d="M54 60h20M114 60h20M174 60h20M234 60h20" stroke="var(--active)" stroke-width="3"/></g>
-        <g font-family="IBM Plex Mono,monospace" font-size="13" font-weight="600" fill="var(--ink)" text-anchor="middle"><text x="34" y="65">IF</text><text x="94" y="65">ID</text><text x="154" y="65">EX</text><text x="214" y="65">MEM</text><text x="274" y="65">WB</text></g></svg></div>
       <h2 id="t4"></h2>
       <p id="d4"></p>
       <div class="tags"><span>Single-cycle</span><span>Pipeline</span><span>Hazards</span><span>CPI</span></div>
       <span class="go" id="g4"></span>
     </a>
     <a class="card c5" href="ch5.html">
+      <div class="bgart" aria-hidden="true"><svg viewBox="6 22 396 250" preserveAspectRatio="xMidYMid meet">
+  <g fill="none" stroke="var(--tagc)" stroke-width="2"><rect x="20" y="20" width="56" height="24" rx="3"/><rect x="82" y="20" width="56" height="24" rx="3"/><rect x="20" y="50" width="56" height="24" rx="3"/><rect x="82" y="50" width="56" height="24" rx="3"/><rect x="20" y="80" width="56" height="24" rx="3"/><rect x="82" y="80" width="56" height="24" rx="3"/><rect x="20" y="110" width="56" height="24" rx="3"/><rect x="82" y="110" width="56" height="24" rx="3"/><rect x="20" y="140" width="56" height="24" rx="3"/><rect x="82" y="140" width="56" height="24" rx="3"/><rect x="20" y="170" width="56" height="24" rx="3"/><rect x="82" y="170" width="56" height="24" rx="3"/><rect x="20" y="200" width="56" height="24" rx="3"/><rect x="82" y="200" width="56" height="24" rx="3"/><rect x="20" y="230" width="56" height="24" rx="3"/><rect x="82" y="230" width="56" height="24" rx="3"/></g>
+  <g stroke="var(--tagc)" stroke-width="2.2" fill="var(--tag-soft)">
+  <path d="M290 30 L318 90 H262 Z"/><path d="M260 96 H320 L346 152 H234 Z"/><path d="M232 158 H348 L374 214 H206 Z"/><path d="M204 220 H376 L400 276 H180 Z"/></g>
+  <g font-family="IBM Plex Mono,monospace" font-size="12" font-weight="700" fill="var(--tagc)" text-anchor="middle">
+  <text x="290" y="80">Reg</text><text x="290" y="130">Cache</text><text x="290" y="191">RAM</text><text x="290" y="253">Disk</text></g></svg></div>
       <span class="ch">Chapter 5</span>
-      <div class="pic" aria-hidden="true"><svg viewBox="0 0 320 120"><g font-family="IBM Plex Mono,monospace" font-size="13" font-weight="600" text-anchor="middle">
-        <rect x="40" y="22" width="150" height="26" rx="5" fill="var(--tag-soft)" stroke="var(--tagc)"/><text x="115" y="40" fill="var(--tagc)">Tag</text>
-        <rect x="194" y="22" width="50" height="26" rx="5" fill="var(--ctrl-soft)" stroke="var(--ctrl)"/><text x="219" y="40" fill="var(--ctrl)">Set</text>
-        <rect x="248" y="22" width="40" height="26" rx="5" fill="var(--bg)" stroke="var(--muted)"/><text x="268" y="40" fill="var(--muted)">Off</text>
-        <g fill="var(--panel)" stroke="var(--rule)"><rect x="70" y="62" width="80" height="22" rx="4"/><rect x="156" y="62" width="80" height="22" rx="4"/><rect x="70" y="88" width="80" height="22" rx="4"/><rect x="156" y="88" width="80" height="22" rx="4" stroke="var(--active)" stroke-width="2"/></g>
-        <text x="110" y="78" fill="var(--ink)">Way 0</text><text x="196" y="78" fill="var(--ink)">Way 1</text><text x="196" y="104" fill="var(--active)">LRU</text></g></svg></div>
       <h2 id="t5"></h2>
       <p id="d5"></p>
       <div class="tags"><span>Direct-mapped</span><span>Set associative</span><span>LRU</span><span>Overhead</span></div>

@@ -254,6 +254,34 @@ td.lruc{outline:2px solid var(--warn);outline-offset:-2px}
 
 .panel > *,.qtext,.qtext *{min-width:0}
 .qtext{max-width:100%;overflow-wrap:anywhere}
+
+/* question sentence: each part its own soft blue */
+.qcfg{display:block;text-align:left;line-height:2}
+.qk{font-family:var(--f-mono);font-size:.92em;padding:1px 7px;border-radius:5px;white-space:nowrap;font-weight:600}
+.qk1{background:#dbeafe;color:#1e40af}
+.qk2{background:#e0f2fe;color:#0369a1}
+.qk3{background:#e0e7ff;color:#4338ca}
+.qk4{background:#ecfeff;color:#0e7490}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .qk1{background:#1e2f55;color:#9cc0ff}:root:not([data-theme="light"]) .qk2{background:#123247;color:#7cc8f2}:root:not([data-theme="light"]) .qk3{background:#262a55;color:#aab3ff}:root:not([data-theme="light"]) .qk4{background:#0f3540;color:#79d3e3}}
+:root[data-theme="dark"] .qk1{background:#1e2f55;color:#9cc0ff}:root[data-theme="dark"] .qk2{background:#123247;color:#7cc8f2}:root[data-theme="dark"] .qk3{background:#262a55;color:#aab3ff}:root[data-theme="dark"] .qk4{background:#0f3540;color:#79d3e3}
+/* starting table: binary next to each address */
+.itab th.sub{font-size:.75rem;font-weight:500;color:var(--muted)}
+.itab td.ibin{font-family:var(--f-mono);font-size:.82rem;color:var(--ctrl);direction:ltr}
+/* full solution: wrong = yours red, right one blue beside it */
+.slot.wr{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.slot .yours{font-family:var(--f-mono);border:1.5px solid var(--bad);background:var(--bad-soft);color:var(--bad);border-radius:6px;padding:1px 8px;text-decoration:line-through;text-decoration-thickness:1.5px;direction:ltr}
+.slot .fix{font-family:var(--f-mono);border:1.5px solid var(--ctrl);background:var(--ctrl-soft);color:var(--ctrl);border-radius:6px;padding:1px 8px;font-weight:700;direction:ltr}
+.slot.wr .stk{border-color:var(--ctrl);background:var(--ctrl-soft);color:var(--ctrl)}
+.slot.wr .hm button.yours{text-decoration:line-through;opacity:1}
+.slot.wr .hm button.fix{opacity:1}
+.slot.ok .stk{border-color:var(--ok);background:var(--ok-soft)}
+.lg{display:inline-block;font-size:.85rem;padding:0 8px;border-radius:6px;margin:2px;border:1.5px solid}
+.lgok{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.lgbad{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.lgfix{border-color:var(--ctrl);background:var(--ctrl-soft);color:var(--ctrl)}
+.lgrv{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+
+.sw input.prev{color:var(--ctrl);font-weight:600}
 </style><link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#18233a">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -657,6 +685,8 @@ function qzNew(sec) {
   host.querySelectorAll('input.xin').forEach(x => { x.disabled = false; x.addEventListener('keydown', e => { if (e.key === 'Enter') qzCheck(sec); }); x.addEventListener('input', () => x.closest('.slot').classList.remove('bad')); });
   host.querySelectorAll('.hm button').forEach(b => b.disabled = false);
   swInit(host);
+  // cache that starts with data: its starting blocks are already written in the final-contents boxes
+  q.fields.filter(f => f.pre).forEach(f => slotOf(sec, f.id).querySelectorAll('.sw input').forEach((x, i) => { if (f.pre[i]) { x.value = f.pre[i]; x.dataset.pre = f.pre[i]; x.classList.add('prev'); } }));
   host.querySelectorAll('[data-chk]').forEach(b => b.onclick = () => qzCheck(sec, b.dataset.chk));
   host.querySelectorAll('[data-hint]').forEach(b => b.onclick = () => { const h = b.parentNode.parentNode.querySelector('[data-hintbox]'); h.hidden = !h.hidden; });
   qzActions(sec);
@@ -715,15 +745,37 @@ function qzCheck(sec, grp) {
 }
 function qzReveal(sec, one) {
   const st = QZ[sec];
-  const open1 = f => { const s = slotOf(sec, f.id); return !s.classList.contains('ok') && !s.classList.contains('rv'); };
-  // "next step" = the first box (in solving order) that is still not right
+  const open1 = f => { const s = slotOf(sec, f.id); return !s.classList.contains('ok') && !s.classList.contains('rv') && !s.classList.contains('wr'); };
   const todo = st.q.fields.filter(open1);
+  // full solution: your right answers -> green, empty -> orange, wrong -> yours in red + the right one next to it in blue
+  const untouched = s => [...s.querySelectorAll('.sw')].every(sw => !sw.querySelector('.swc s') && sw.querySelector('input').value === (sw.querySelector('input').dataset.pre || ''));
+  const isEmpty = (f, v, s) => Array.isArray(v) ? (v.every(x => !String(x).trim()) || (f.pre && untouched(s))) && !v.lru : !String(v).trim();
   (one ? todo.slice(0, 1) : todo).forEach(f => {
-    const s = slotOf(sec, f.id);
-    if (f.kind === 'hm') s.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === (f.ans === 'Hit' ? 'H' : 'M')));
-    else if (f.kind === 'multi') strikeShow(s, f);
-    else s.querySelector('input').value = f.ans;
-    s.classList.remove('bad'); s.classList.add('rv'); s.querySelectorAll('input,button').forEach(x => x.disabled = true);
+    const s = slotOf(sec, f.id), v = valOf(s, f), empty = isEmpty(f, v, s);
+    const right = !empty && f.check(v) === true;
+    s.classList.remove('bad', 'flok', 'flbad');
+    if (right) {
+      s.classList.add('ok');
+      if (f.strike) strikeShow(s, f);
+      s.querySelectorAll('input,button').forEach(x => x.disabled = true);
+      if (one) { $('qz' + sec).querySelectorAll('.slot.hot').forEach(x => x.classList.remove('hot')); s.classList.add('hot'); }
+      return;
+    }
+    if (empty) {
+      if (f.kind === 'hm') s.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === (f.ans === 'Hit' ? 'H' : 'M')));
+      else if (f.kind === 'multi') strikeShow(s, f);
+      else s.querySelector('input').value = f.ans;
+      s.classList.add('rv');
+    } else {
+      s.classList.add('wr');
+      if (f.kind === 'hm') s.querySelectorAll('button').forEach(b => { const fix = b.dataset.v === (f.ans === 'Hit' ? 'H' : 'M'); b.classList.toggle('yours', !fix && b.classList.contains('sel')); b.classList.toggle('fix', fix); b.classList.remove('sel'); });
+      else if (f.kind === 'multi') {
+        const mine = v.map((x, i) => `${x || '-'}${String(v.lru) === String(i) ? ' (LRU)' : ''}`).join(' , ');
+        strikeShow(s, f);
+        s.insertAdjacentHTML('afterbegin', `<span class="yours">${esc(mine)}</span>`);
+      } else s.innerHTML = `<span class="yours">${esc(v)}</span><span class="fix">${esc(f.ans)}</span>`;
+    }
+    s.querySelectorAll('input,button').forEach(x => x.disabled = true);
     if (one) { $('qz' + sec).querySelectorAll('.slot.hot').forEach(x => x.classList.remove('hot')); s.classList.add('hot'); s.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   });
   if (one && todo.length > 1) return;
@@ -731,7 +783,7 @@ function qzReveal(sec, one) {
 }
 function qzDone(sec, revealed) {
   const st = QZ[sec], q = st.q, clean = !Object.keys(st.state).length && !revealed;
-  $('qtip' + sec).innerHTML = `<div class="good flok">${clean ? T('✅ ممتاز! كله صح', '✅ Excellent! All correct') : revealed ? T('هذا الحل كامل (البرتقالي = اللي ما حليته صح)', 'Here is the full solution (orange = not solved correctly)') : T('✅ خلصت السؤال', '✅ Question done')}</div>`;
+  $('qtip' + sec).innerHTML = `<div class="good flok">${clean ? T('✅ ممتاز! كله صح', '✅ Excellent! All correct') : revealed ? T('هذا الحل كامل: <span class="lg lgok">أخضر = حلّك صح</span> <span class="lg lgbad">أحمر = حلّك الغلط</span> <span class="lg lgfix">أزرق = الصح بداله</span> <span class="lg lgrv">برتقالي = ما حليته</span>', 'Full solution: <span class="lg lgok">green = you got it right</span> <span class="lg lgbad">red = your wrong answer</span> <span class="lg lgfix">blue = the right one</span> <span class="lg lgrv">orange = left empty</span>') : T('✅ خلصت السؤال', '✅ Question done')}</div>`;
   $('qact' + sec).innerHTML = `<button class="btn primary" id="qnext${sec}">${T('السؤال الجاي ◀', 'Next question ▶')}</button>` + (q.walk ? `<button class="btn" id="qwk${sec}">${T('📖 الحل خطوة خطوة', '📖 Step-by-step solution')}</button>` : '');
   $('qnext' + sec).onclick = () => qzNew(sec);
   if (q.walk) $('qwk' + sec).onclick = () => walker($('qwalk' + sec), q.walk);
@@ -789,9 +841,12 @@ function prefill(q, host) {
 function strikeShow(slot, f) { slot.innerHTML = f.strike.map((h, i) => `<span class="stk ${f.lruAt === i ? 'lrusel' : ''}">${h}${f.lruAt === i ? '<i class="lrut">LRU</i>' : ''}</span>`).join(''); }
 
 // ================= ① levels =================
+const art = w => /^(8|11|18|80)/.test(w) || /^[aeiouAEIOU]/.test(w) ? 'an' : 'a';
+const QK = (k, s) => `<span class="qk qk${k}">${s}</span>`;
 function cfgText(c) {
-  const sz = c.mode === 'word' ? `${c.blocks} words` : `${c.blocks * c.bb} bytes`;
-  return `<span dir="ltr" style="display:block;text-align:left">${E(kindName(c))} cache, ${E(sz)}, ${c.mode === 'word' ? E('one-word blocks') : E(c.bb + '-byte blocks')}, ${E(c.abits + '-bit ' + c.mode + ' addresses')}${c.ways > 1 ? ', ' + E('LRU') : ''}</span>`;
+  const kind = kindName(c) + ' cache', sz = c.mode === 'word' ? `${c.blocks} words` : `${c.blocks * c.bb} bytes`;
+  const blk = c.mode === 'word' ? 'one-word blocks' : `${c.bb}-byte blocks`;
+  return `<span class="qcfg" dir="ltr">Consider ${art(kind)} ${QK(1, kind)} with a total size of ${QK(1, sz)}, ${QK(2, blk)}, and ${QK(3, c.abits + '-bit ' + c.mode + ' addresses')}.${c.ways > 1 ? ` Replacement policy: ${QK(4, 'LRU')}.` : ''}</span>`;
 }
 function tagTip(c, r) {
   return [[r.set, T(`هذا الـ ${E(F(c))} مو الـ ${E('Tag')}.`, `That is the ${E(F(c))}, not the ${E('Tag')}.`)],
@@ -851,7 +906,7 @@ function tableQ(c, n, opt = {}) {
       // each way: old occupants struck through + the current one (like the instructor wants it written)
       const lab2 = x => String(c.mode === 'byte' ? x * c.bb : x);
       const histStr = W.map(x => x.v ? [...x.hist.map(h => lab2(h.blk)), lab2(x.blk)].join(' ') : '-');
-      fields.push({ id: 'f' + s, kind: 'multi', label: `${T('محتوى', 'contents of')} ${c.sets > 1 ? f + ' ' + s : 'cache'}`, ans: histStr.join(' , '),
+      fields.push({ id: 'f' + s, kind: 'multi', pre: init ? init[s].map(x => x.v ? lab2(x.blk) : '') : null, label: `${T('محتوى', 'contents of')} ${c.sets > 1 ? f + ' ' + s : 'cache'}`, ans: histStr.join(' , '),
         lruAt: c.ways > 1 && W.every(x => x.v) ? lruWay(W) : -1, strike: W.map(x => x.v ? [...x.hist.map(h => `<s>${lab2(h.blk)}</s>`), `<b>${lab2(x.blk)}</b>`].join(' ') : '-'), check: v => {
         const toList = x => { x = String(x).trim(); if (!x || x === '-' || x === '—' || x === 'x') return []; return (x.match(/\d+/g) || []).map(k => c.mode === 'byte' ? Math.floor(+k / c.bb) : +k); };
         const got = v.map(toList), wantH = W.map(x => x.v ? [...x.hist.map(h => h.blk), x.blk] : []);
@@ -875,7 +930,8 @@ function tableQ(c, n, opt = {}) {
   fields.push(rateF('hr', 'Hit rate', hits, n));
   if (opt.miss) fields.push(rateF('mr', 'Miss rate', hits, n, true));
   const lab3 = x => String(c.mode === 'byte' ? x * c.bb : x);
-  const initTable = init ? `<div style="margin-top:8px"><b>${T('محتوى الكاش في البداية:', 'Cache contents at the start:')}</b><div class="scroll"><table class="xt" style="margin:6px 0 0"><tr><th>${c.sets > 1 ? f : ''}</th>${Array.from({ length: c.ways }, (_, w) => `<th>Way ${w}</th>`).join('')}</tr>${init.map((W, s2) => `<tr><td>${c.sets > 1 ? s2 : '—'}</td>${W.map((x, w) => `<td class="${lruWay(W) === w && c.ways > 1 ? 'lruc' : ''}">${x.v ? lab3(x.blk) + (lruWay(W) === w && c.ways > 1 ? ' <i class="lrut2">LRU</i>' : '') : '-'}</td>`).join('')}</tr>`).join('')}</table></div></div>` : '';
+  const lruTd = (W, w) => lruWay(W) === w && c.ways > 1;
+  const initTable = init ? `<div style="margin-top:8px"><b>${T('محتوى الكاش في البداية:', 'Cache contents at the start:')}</b><div class="scroll"><table class="xt itab" style="margin:6px 0 0"><tr><th rowspan="2">${c.sets > 1 ? f : ''}</th>${Array.from({ length: c.ways }, (_, w) => `<th colspan="2">Way ${w}</th>`).join('')}</tr><tr>${Array.from({ length: c.ways }, () => `<th class="sub">Address</th><th class="sub">Binary</th>`).join('')}</tr>${init.map((W, s2) => `<tr><td>${c.sets > 1 ? s2 : '—'}</td>${W.map((x, w) => `<td class="${lruTd(W, w) ? 'lruc' : ''}">${x.v ? lab3(x.blk) + (lruTd(W, w) ? ' <i class="lrut2">LRU</i>' : '') : '-'}</td><td class="ibin ${lruTd(W, w) ? 'lruc' : ''}">${x.v ? bin(+lab3(x.blk), c.abits) : '-'}</td>`).join('')}</tr>`).join('')}</table></div></div>` : '';
   const head = T(`${cfgText(c)}${init ? 'الكاش <b>مو فاضي</b> في البداية (تحت). ' : 'الكاش فاضي في البداية. '}عبّ الجدول لهالعناوين:<br>${N(seq.join(', '))}${initTable}`, `${cfgText(c)}${init ? 'The cache is <b>not empty</b> at the start (below). ' : 'The cache starts empty. '}Fill the table for these addresses:<br>${N(seq.join(', '))}${initTable}`);
   return { head, body, fields, sum: `${kindName(c)} · ${seq.join(',')}` };
 }
@@ -927,7 +983,7 @@ function bitsCalc(o) { // o: {size bytes, words, ways ('full' or n), abits}
   return { ...o, B, blocks, W: ways, sets, ob, ib, tb, db, per, total, dbits, ratio: total / dbits, oh: (total / dbits - 1) * 100 };
 }
 const bName = o => o.ways === 1 ? 'direct-mapped' : o.ways === 'full' ? 'fully associative' : `${o.ways}-way set associative`;
-const bText = o => `<span dir="ltr" style="display:block;text-align:left">${E(bName(o))} cache, ${E(fmtB(o.size) + ' of data')}, ${E(o.words + (o.words > 1 ? '-word' : '-word') + ' blocks')}, ${E(o.abits + '-bit byte address')}</span>`;
+const bText = o => { const k = bName(o) + ' cache'; return `<span class="qcfg" dir="ltr">Consider ${art(k)} ${QK(1, k)} with ${QK(1, fmtB(o.size) + ' of data')}, ${QK(2, o.words + '-word blocks')}, and ${QK(3, o.abits + '-bit byte addresses')}.</span>`; };
 const WL = (ar, en, fx) => `${T(ar, en)}: <bdi dir="ltr" class="fm">${fx}</bdi>`;
 function bitsLines(x, upto = 9) {
   const fi = x.W === 1 ? 'Index' : 'Set';
